@@ -33,6 +33,8 @@ interface NavItem {
   icon: any;
   description?: string;
   children?: NavItem[];
+  modulePermission?: string; // permission name to check visibility
+  badge?: number; // ← ADD
 }
 
 interface SidebarProps {
@@ -48,12 +50,14 @@ const navItems: NavItem[] = [
     label: "Dashboard",
     icon: LayoutDashboard,
     description: "Overview & analytics",
+    modulePermission: "pages_view",
   },
   {
     id: "posts",
     label: "Posts",
     icon: Newspaper,
     description: "Manage blog posts",
+    modulePermission: "posts_view",
     children: [
       {
         id: "all-posts",
@@ -86,6 +90,7 @@ const navItems: NavItem[] = [
     label: "Media Library",
     icon: FileText,
     description: "Manage Media Library",
+    modulePermission: "media_upload",
     children: [
       {
         id: "all-media",
@@ -100,24 +105,28 @@ const navItems: NavItem[] = [
     label: "Pages",
     icon: Globe,
     description: "Manage content",
+    modulePermission: "pages_view",
   },
   {
     id: "forms",
     label: "Forms",
     icon: Form,
     description: "Manage forms",
+    modulePermission: "posts_create",
   },
   {
     id: "menus",
     label: "Menus",
     icon: Menu,
     description: "Navigation structure",
+    modulePermission: "menus_manage",
   },
   {
     id: "global-css",
     label: "Global CSS",
     icon: Code,
     description: "Styling & themes",
+    modulePermission: "global_css_manage",
   },
 
   {
@@ -125,6 +134,7 @@ const navItems: NavItem[] = [
     label: "Settings",
     icon: Settings,
     description: "System configuration",
+    modulePermission: "settings_manage",
     children: [
       {
         id: "settings",
@@ -135,7 +145,7 @@ const navItems: NavItem[] = [
       {
         id: "footer-settings",
         label: "Footer Settings",
-        icon: PanelBottom ,
+        icon: PanelBottom,
         description: "Styling & themes",
       },
       {
@@ -149,7 +159,7 @@ const navItems: NavItem[] = [
         label: "Permissions",
         icon: User,
         description: "Manage access control",
-      }
+      },
     ],
   },
 ];
@@ -163,10 +173,62 @@ export function Sidebar({
   const { data: session } = useSession();
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
+  const [visibleModules, setVisibleModules] = useState<Record<string, boolean>>(
+    {},
+  );
   const userEmail = session?.user?.email || "Logged in user";
   const userName = userEmail.includes("@")
     ? userEmail.split("@")[0]
     : userEmail;
+
+  const [unreadSubmissions, setUnreadSubmissions] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await fetch("/api/form/unread-count");
+        const data = await res.json();
+        setUnreadSubmissions(data.data?.count || 0);
+      } catch {}
+    };
+    fetchUnread();
+    // Poll every 60 seconds
+    const interval = setInterval(fetchUnread, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const navItemsWithBadge = navItems.map((item) =>
+    item.id === "forms" ? { ...item, badge: unreadSubmissions } : item,
+  );
+  // Fetch module visibility settings
+  useEffect(() => {
+    const fetchModuleVisibility = async () => {
+      try {
+        const res = await fetch("/api/permissions");
+        const data = await res.json();
+        if (data.data) {
+          const modules: Record<string, boolean> = {};
+          const currentRole = session?.user?.role;
+          data.data.forEach((perm: any) => {
+            if (!perm.roles || !currentRole) {
+              modules[perm.name] = false;
+              return;
+            }
+            const roleEntry = perm.roles.find(
+              (r: any) => r.role === currentRole,
+            );
+            modules[perm.name] = roleEntry
+              ? (roleEntry.isVisible ?? true)
+              : false;
+          });
+          setVisibleModules(modules);
+        }
+      } catch (err) {
+        console.error("Failed to fetch module visibility:", err);
+      }
+    };
+    fetchModuleVisibility();
+  }, [session]);
 
   const toggleMenu = (menuId: string) => {
     setExpandedMenus((prev) =>
@@ -186,6 +248,16 @@ export function Sidebar({
     const isHovered = hoveredItem === item.id;
     const hasChildren = item.children && item.children.length > 0;
     const isExpanded = expandedMenus.includes(item.id);
+
+    // Check if this module should be visible
+    const isModuleVisible = item.modulePermission
+      ? visibleModules[item.modulePermission] !== false
+      : true;
+
+    // Don't render if module is hidden
+    if (!isModuleVisible) {
+      return null;
+    }
 
     return (
       // app sidebar
@@ -242,6 +314,12 @@ export function Sidebar({
             </div>
           )}
 
+          {/* Badge */}
+          {item.badge && item.badge > 0 ? (
+            <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+              {item.badge > 99 ? "99+" : item.badge}
+            </span>
+          ) : null}
           {/* Expand/collapse icon for children */}
           {!collapsed && hasChildren && (
             <ChevronDown
@@ -326,7 +404,7 @@ export function Sidebar({
 
         {/* Navigation - Made scrollable with hidden scrollbar */}
         <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1.5 hide-scrollbar">
-          {navItems.map((item) => renderNavItem(item))}
+          {navItemsWithBadge.map((item) => renderNavItem(item))}
         </div>
 
         {/* Bottom Section - Made sticky/always visible */}

@@ -44,6 +44,7 @@ interface EmailConfig {
   emailFrom: string;
   subject: string;
   message: string;
+  template: "none" | "simple" | "branded"; // ← ADD THIS
   collapsed: boolean;
 }
 
@@ -350,6 +351,30 @@ function EmailBlock({
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">
+              Email Template
+            </label>
+            <select
+              value={email.template || "none"}
+              onChange={(e) =>
+                onChange({
+                  ...email,
+                  template: e.target.value as EmailConfig["template"],
+                })
+              }
+              className="w-full border border-border rounded px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="none">None — plain content</option>
+              <option value="simple">Simple — clean white card</option>
+              <option value="branded">Branded — dark header with logo</option>
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">
+              Simple and Branded pull site name &amp; logo from Site Settings
+              automatically.
+            </p>
+          </div>
+
           {/* Subject */}
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">
@@ -451,6 +476,7 @@ export function FormEditor({ form, isNew, onSave, onCancel }: FormEditorProps) {
       emailFrom: "",
       subject: "You've received a new message.",
       message: "{{*}}",
+      template: "none",
       collapsed: false,
     };
     setData((d) => ({ ...d, emails: [...d.emails, newEmail] }));

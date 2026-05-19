@@ -9,7 +9,8 @@ export function buildAdminToolbarHtml({
   siteName,
   editUrl,
 }: AdminToolbarOptions) {
-  const resolvedEditUrl = editUrl || (pageId ? `/admin/pages/${pageId}` : "/admin");
+  const resolvedEditUrl =
+    editUrl || (pageId ? `/admin/pages/${pageId}` : "/admin");
   const safeSiteName = siteName || "Site";
 
   return `
@@ -18,7 +19,7 @@ export function buildAdminToolbarHtml({
     <strong class="cms-admin-toolbar-site"></strong>
     <button type="button" class="cms-admin-toolbar-btn" data-toolbar-action="edit">Edit Page</button>
     <button type="button" class="cms-admin-toolbar-btn" data-toolbar-action="css">Customize CSS</button>
-    <button type="button" class="cms-admin-toolbar-btn" data-toolbar-action="css">Dashboard</button>
+    <button type="button" class="cms-admin-toolbar-btn" data-toolbar-action="admin">Dashboard</button>
   </div>
   <button type="button" class="cms-admin-toolbar-hide" data-toolbar-action="hide" aria-label="Hide admin toolbar">Hide</button>
 </div>
@@ -125,7 +126,8 @@ export function buildAdminToolbarHtml({
     if (!action) return;
     event.preventDefault();
     if (action === "edit") window.parent.postMessage({ type: "NAVIGATE", url: editUrl }, "*");
-    if (action === "css") openCssPanel();
+    if (action === "css") window.parent.postMessage({ type: "NAVIGATE", url: "/admin/setting/global-css" }, "*");
+    if (action === "admin") window.parent.postMessage({ type: "NAVIGATE", url: "/admin" }, "*");
     if (action === "close-css" && panel) {
       panel.classList.remove("cms-admin-css-panel-open");
       panel.setAttribute("aria-hidden", "true");

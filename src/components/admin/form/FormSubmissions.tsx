@@ -5,24 +5,28 @@ import { Trash2, Download } from "lucide-react";
 import { Button } from "@/src/ui/button";
 
 interface Submission {
-  id:        number;
-  data:      Record<string, any>;
+  id: number;
+  data: Record<string, any>;
   ipAddress: string | null;
   createdAt: string;
 }
 
 export function FormSubmissions({ formId }: { formId: number }) {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [loading, setLoading]         = useState(false);
-  const [page, setPage]               = useState(1);
-  const [totalPages, setTotalPages]   = useState(1);
-  const [total, setTotal]             = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const numericFormId = Number(formId);
+  const hasValidFormId = Number.isInteger(numericFormId) && numericFormId > 0;
 
   const fetchSubmissions = async () => {
+    if (!hasValidFormId) return;
+
     try {
       setLoading(true);
-      const res  = await fetch(
-        `/api/form/${formId}/submissions?page=${page}&perPage=20`
+      const res = await fetch(
+        `/api/form/${numericFormId}/submissions?page=${page}&perPage=20`,
       );
       const data = await res.json();
       setSubmissions(data.data?.submissions ?? []);
@@ -35,17 +39,29 @@ export function FormSubmissions({ formId }: { formId: number }) {
     }
   };
 
-  useEffect(() => { fetchSubmissions(); }, [formId, page]);
+  useEffect(() => {
+    fetchSubmissions();
+  }, [formId, page]);
 
   async function handleDelete(id: number) {
-    await fetch(`/api/form/${formId}/submissions`, {
-      method:  "DELETE",
+    if (!hasValidFormId) return;
+
+    await fetch(`/api/form/${numericFormId}/submissions`, {
+      method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ id }),
+      body: JSON.stringify({ id }),
     });
     fetchSubmissions();
   }
 
+  // Mark all as read when submissions tab opens
+  useEffect(() => {
+    if (!hasValidFormId) return;
+
+    fetch(`/api/form/${numericFormId}/submissions/mark-read`, {
+      method: "PATCH",
+    });
+  }, [hasValidFormId, numericFormId]);
   function exportCsv() {
     if (!submissions.length) return;
 
@@ -55,25 +71,30 @@ export function FormSubmissions({ formId }: { formId: number }) {
       const values = [
         new Date(s.createdAt).toLocaleString(),
         s.ipAddress || "",
-        ...keys.map((k) => `"${(s.data[k] ?? "").toString().replace(/"/g, '""')}"`),
+        ...keys.map(
+          (k) => `"${(s.data[k] ?? "").toString().replace(/"/g, '""')}"`,
+        ),
       ];
       return values.join(",");
     });
 
-    const csv  = [header, ...rows].join("\n");
+    const csv = [header, ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href     = url;
-    a.download = `form-${formId}-submissions.csv`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `form-${numericFormId}-submissions.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString("en-US", {
-      month: "short", day: "numeric", year: "numeric",
-      hour: "2-digit", minute: "2-digit",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
 
   if (loading) {
@@ -92,8 +113,12 @@ export function FormSubmissions({ formId }: { formId: number }) {
           <p className="text-sm text-muted-foreground">{total} total</p>
         </div>
         {submissions.length > 0 && (
-          <Button variant="outline" size="sm" onClick={exportCsv}
-            className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportCsv}
+            className="flex items-center gap-2"
+          >
             <Download size={14} />
             Export CSV
           </Button>
@@ -158,7 +183,8 @@ export function FormSubmissions({ formId }: { formId: number }) {
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-3 mt-8">
               <Button
-                variant="outline" size="sm"
+                variant="outline"
+                size="sm"
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
               >
@@ -168,7 +194,8 @@ export function FormSubmissions({ formId }: { formId: number }) {
                 Page {page} of {totalPages}
               </span>
               <Button
-                variant="outline" size="sm"
+                variant="outline"
+                size="sm"
                 disabled={page === totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >

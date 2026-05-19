@@ -201,10 +201,14 @@ export function PermissionsSection() {
               key={category}
               className="bg-card border border-border rounded-lg overflow-hidden"
             >
-              <div className="bg-muted/50 px-4 py-3 border-b border-border">
+              <div className="bg-muted/50 px-4 py-3 border-b border-border flex justify-between">
                 <h2 className="text-sm font-semibold text-foreground">
                   {category}
                 </h2>
+                <p className="text-xs text-muted-foreground">
+                  {perms.length} permissions
+                </p>
+                
               </div>
 
               <div className="overflow-x-auto">
@@ -226,7 +230,8 @@ export function PermissionsSection() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {perms.map((perm) => (
-                      <tr
+                     <>
+                       <tr
                         key={perm.name}
                         className="hover:bg-muted/30 transition-colors"
                       >
@@ -268,6 +273,7 @@ export function PermissionsSection() {
                           );
                         })}
                       </tr>
+                     </>
                     ))}
                   </tbody>
                 </table>

@@ -1,16 +1,14 @@
-import nodemailer from "nodemailer";
+import Mailgun from "mailgun.js";
+import FormData from "form-data";
 
-// ── Create transporter ────────────────────────────────────
+// ── Create Mailgun client ─────────────────────────────────
 
-function createTransporter() {
-  return nodemailer.createTransport({
-    host:   process.env.SMTP_HOST,
-    port:   Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === "true",
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
+function createClient() {
+  const mailgun = new Mailgun(FormData);
+  return mailgun.client({
+    username: "api",
+    key: process.env.MAILGUN_API_KEY,
+    url: process.env.MAILGUN_URL || "https://api.mailgun.net",
   });
 }
 
@@ -24,11 +22,13 @@ export function replaceVariables(template, data) {
   // Replace {{*}} with full HTML table of all fields
   if (result.includes("{{*}}")) {
     const tableRows = Object.entries(data)
-      .map(([key, value]) => `
+      .map(
+        ([key, value]) => `
         <tr>
           <td style="padding:8px 12px;border:1px solid #e5e7eb;font-weight:600;background:#f9fafb;">${key}</td>
           <td style="padding:8px 12px;border:1px solid #e5e7eb;">${value ?? ""}</td>
-        </tr>`)
+        </tr>`,
+      )
       .join("");
 
     const table = `
@@ -41,10 +41,7 @@ export function replaceVariables(template, data) {
 
   // Replace individual {{fieldName}} variables
   Object.entries(data).forEach(([key, value]) => {
-    result = result.replace(
-      new RegExp(`\\{\\{${key}\\}\\}`, "g"),
-      value ?? "",
-    );
+    result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), value ?? "");
   });
 
   return result;
@@ -53,19 +50,28 @@ export function replaceVariables(template, data) {
 // ── Send a single email ───────────────────────────────────
 
 export async function sendEmail({ to, cc, bcc, replyTo, from, subject, html }) {
-  const transporter = createTransporter();
+  const mg = createClient();
 
-  await transporter.sendMail({
+  const messageData = {
+    from:
+      from ||
+      process.env.MAIL_FROM ||
+      `postmaster@${process.env.MAILGUN_DOMAIN}`,
     to,
-    cc:      cc      || undefined,
-    bcc:     bcc     || undefined,
-    replyTo: replyTo || undefined,
-    from:    from    || process.env.SMTP_FROM || process.env.SMTP_USER,
     subject,
     html,
-  });
-}
+  };
+  if (cc) messageData.cc = cc;
+  if (bcc) messageData.bcc = bcc;
+  if (replyTo) messageData["h:Reply-To"] = replyTo;
 
+  console.log("[email] Sending to:", to);
+  console.log("[email] From:", messageData.from);
+  console.log("[email] Domain:", process.env.MAILGUN_DOMAIN);
+  console.log("[email] API Key exists:", !!process.env.MAILGUN_API_KEY);
+
+  await mg.messages.create(process.env.MAILGUN_DOMAIN, messageData);
+}
 // ── Process all email configs for a form submission ───────
 
 export async function sendFormEmails(emailConfigs, submissionData) {
@@ -76,21 +82,19 @@ export async function sendFormEmails(emailConfigs, submissionData) {
   for (const emailConfig of emailConfigs) {
     try {
       const subject = replaceVariables(emailConfig.subject, submissionData);
-      const html    = replaceVariables(emailConfig.message, submissionData);
+      const html = replaceVariables(emailConfig.message, submissionData);
 
       // Convert plain text to basic HTML if needed
-      const htmlBody = html.includes("<")
-        ? html
-        : html.replace(/\n/g, "<br/>");
+      const htmlBody = html.includes("<") ? html : html.replace(/\n/g, "<br/>");
 
       await sendEmail({
-        to:      replaceVariables(emailConfig.emailTo,   submissionData),
-        cc:      replaceVariables(emailConfig.cc,        submissionData),
-        bcc:     replaceVariables(emailConfig.bcc,       submissionData),
-        replyTo: replaceVariables(emailConfig.replyTo,   submissionData),
-        from:    replaceVariables(emailConfig.emailFrom, submissionData),
+        to: replaceVariables(emailConfig.emailTo, submissionData).trim(),
+        cc: replaceVariables(emailConfig.cc, submissionData).trim(),
+        bcc: replaceVariables(emailConfig.bcc, submissionData).trim(),
+        replyTo: replaceVariables(emailConfig.replyTo, submissionData).trim(),
+        from: replaceVariables(emailConfig.emailFrom, submissionData).trim(),
         subject,
-        html:    htmlBody,
+        html: htmlBody,
       });
     } catch (err) {
       console.error(`[email] Failed to send email config:`, err);

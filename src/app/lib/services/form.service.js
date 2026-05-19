@@ -183,7 +183,9 @@ export async function submitForm(slug, data, ipAddress) {
   // Send emails
   const emailConfigs = Array.isArray(form.emails) ? form.emails : [];
   if (emailConfigs.length > 0) {
-    await sendFormEmails(emailConfigs, data);
+    // Fetch site settings for template (logo, siteName)
+    const siteSettings = await prisma.siteSettings.findFirst();
+    await sendFormEmails(emailConfigs, data, siteSettings);
   }
 
   return {

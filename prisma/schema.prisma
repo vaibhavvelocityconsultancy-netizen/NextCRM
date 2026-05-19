@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../lib/generated/prisma"
@@ -19,8 +14,8 @@ model Page {
   html      String
   css       String?
   js        String?
-  jsxCode   String?  @db.Text // ← ADD
-  pageType  String   @default("html") // ← ADD
+  jsxCode   String?
+  pageType  String   @default("html")
   status    String
   seoData   Json?
   createdAt DateTime @default(now())
@@ -44,109 +39,91 @@ model Form {
 }
 
 model FormSubmission {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   formId    Int
-  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
   data      Json
   ipAddress String?
-  createdAt DateTime @default(now())
-}
-
-enum ContentStatus {
-  DRAFT
-  PUBLISHED
+  read      Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  form      Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
 }
 
 model Post {
-  id            String  @id @default(cuid())
+  id            String        @id @default(cuid())
   title         String
-  slug          String  @unique
+  slug          String        @unique
   excerpt       String?
-  content       String  @db.Text
+  content       String
   featuredImage String?
-
-  status   ContentStatus @default(DRAFT)
-  authorId Int?
-  author   User?         @relation("PostAuthor", fields: [authorId], references: [id], onDelete: SetNull) // ← ADD
-
-  seoData Json?
-
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  format      String    @default("standard")
-
-  categories Category[]
-  tags       Tag[]
-  comments   Comment[]
+  status        ContentStatus @default(DRAFT)
+  authorId      Int?
+  seoData       Json?
+  publishedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  format        String        @default("standard")
+  comments      Comment[]
+  author        User?         @relation("PostAuthor", fields: [authorId], references: [id])
+  categories    Category[]    @relation("CategoryToPost")
+  tags          Tag[]         @relation("PostToTag")
 }
 
 model Category {
-  id          String  @id @default(cuid())
+  id          String     @id @default(cuid())
   name        String
-  slug        String  @unique
+  slug        String     @unique
   description String?
-
-  parentId String?
-  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children Category[] @relation("CategoryHierarchy")
-
-  posts Post[]
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  posts       Post[]     @relation("CategoryToPost")
 }
 
 model Tag {
-  id   String @id @default(cuid())
-  name String
-  slug String @unique
-
-  posts Post[]
+  id    String @id @default(cuid())
+  name  String
+  slug  String @unique
+  posts Post[] @relation("PostToTag")
 }
 
 model Menu {
   id       Int        @id @default(autoincrement())
   name     String
-  location String     @default("none") // ← remove @unique, allow none
+  location String     @default("none")
   items    MenuItem[]
 }
 
 model MenuItem {
-  id    Int     @id @default(autoincrement())
-  label String
-  type  String
-  slug  String?
-  url   String?
-  order Int
-
-  menuId Int
-  menu   Menu @relation(fields: [menuId], references: [id], onDelete: Cascade)
-
+  id       Int        @id @default(autoincrement())
+  label    String
+  type     String
+  slug     String?
+  url      String?
+  order    Int
+  menuId   Int
   parentId Int?
+  menu     Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
   parent   MenuItem?  @relation("MenuItemChildren", fields: [parentId], references: [id])
   children MenuItem[] @relation("MenuItemChildren")
 }
 
 model SiteSettings {
-  id Int @id @default(1)
-
-  siteName    String?
-  siteTagline String?
-
-  logo    String?
-  favicon String?
-
+  id                     Int      @id @default(1)
+  siteName               String?
+  siteTagline            String?
+  logo                   String?
+  favicon                String?
   defaultMetaTitle       String?
   defaultMetaDescription String?
-
-  postsPerPage Int @default(10)
-
-  homepageType   String @default("posts") // posts | page
-  homepagePageId Int?
-  postsPageId    Int?
-
-  globalCss        String?  @db.Text
-  showAdminToolbar Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  postsPerPage           Int      @default(10)
+  homepageType           String   @default("posts")
+  homepagePageId         Int?
+  postsPageId            Int?
+  globalCss              String?
+  showAdminToolbar       Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 }
 
 model FooterSettings {
@@ -171,38 +148,85 @@ model Media {
   createdAt    DateTime @default(now())
 }
 
+model Comment {
+  id          String        @id @default(cuid())
+  content     String
+  authorName  String
+  authorEmail String
+  authorUrl   String?
+  ipAddress   String?
+  userAgent   String?
+  status      CommentStatus @default(PENDING)
+  postId      String
+  userId      Int?
+  parentId    String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  parent      Comment?      @relation("CommentChildren", fields: [parentId], references: [id])
+  replies     Comment[]     @relation("CommentChildren")
+  post        Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user        User?         @relation(fields: [userId], references: [id])
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  description     String?
+  isVisible       Boolean          @default(true)
+  roles           RolePermission[]
+  userPermissions UserPermission[]
+
+  @@index([name])
+}
+
+model RolePermission {
+  id           Int        @id @default(autoincrement())
+  role         UserRole
+  permissionId Int
+  isVisible    Boolean    @default(true)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([role, permissionId])
+  @@index([role])
+  @@index([permissionId])
+}
+
+model UserPermission {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  permissionId Int
+  allowed      Boolean    @default(true)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+  @@index([userId])
+  @@index([permissionId])
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  email           String           @unique
+  password        String
+  name            String?
+  role            UserRole         @default(SUBSCRIBER)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  comments        Comment[]
+  posts           Post[]           @relation("PostAuthor")
+  userPermissions UserPermission[]
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
 enum CommentStatus {
   PENDING
   APPROVED
   SPAM
   TRASH
-}
-
-model Comment {
-  id      String @id @default(cuid())
-  content String @db.Text
-
-  authorName  String
-  authorEmail String
-
-  authorUrl String?
-  ipAddress String?
-  userAgent String?
-
-  status CommentStatus @default(PENDING)
-
-  postId String
-  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
-
-  userId Int?
-  user   User? @relation(fields: [userId], references: [id])
-
-  parentId String?
-  parent   Comment?  @relation("CommentChildren", fields: [parentId], references: [id])
-  replies  Comment[] @relation("CommentChildren")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 enum UserRole {
@@ -212,62 +236,4 @@ enum UserRole {
   AUTHOR
   VIEWER
   SUBSCRIBER
-}
-
-model Permission {
-  id          Int     @id @default(autoincrement())
-  name        String  @unique
-  description String?
-
-  roles           RolePermission[]
-  userPermissions UserPermission[]
-
-  @@index([name])
-}
-
-model RolePermission {
-  id Int @id @default(autoincrement())
-
-  role UserRole
-
-  permissionId Int
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@unique([role, permissionId])
-  @@index([role])
-  @@index([permissionId])
-}
-
-model UserPermission {
-  id Int @id @default(autoincrement())
-
-  userId Int
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  permissionId Int
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  allowed Boolean @default(true)
-
-  @@unique([userId, permissionId])
-  @@index([userId])
-  @@index([permissionId])
-}
-
-model User {
-  id       Int    @id @default(autoincrement())
-  email    String @unique
-  password String
-
-  name String?
-  // slug     String   @unique
-  role UserRole @default(SUBSCRIBER)
-
-  comments Comment[]
-
-  userPermissions UserPermission[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  posts     Post[]   @relation("PostAuthor") // ← ADD THIS
 }
