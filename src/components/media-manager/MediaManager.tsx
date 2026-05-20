@@ -322,7 +322,7 @@ export function MediaManager() {
   const selectedCount = selectedIds.size;
 
   return (
-    <div className="min-h-screen bg-background dot-grid">
+    <div className="px-8 bg-background dot-grid">
       <UploadZone onUploadComplete={handleUploadComplete} />
 
       <div className="max-w-7xl mx-auto px-4 py-6">

@@ -15,6 +15,10 @@ import {
 import { Button } from "@/src/ui/button";
 import { MediaPickerModal } from "../media-manager/MediaPicker";
 import { Page } from "./Cms";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/ui/card";
+import { Label } from "@/src/ui/label";
+import { Switch } from "@/src/ui/switch";
+import { Input } from "@/src/ui/input";
 
 // ─── Image Upload Component (Simplified - No URL input) ─────────────────────
 
@@ -229,7 +233,7 @@ export function SettingsPage({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-y-auto">
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -359,6 +363,7 @@ export function SettingsPage({
             </div>
           </div>
 
+                  
           {/* Reading Settings */}
           <div className="border border-border rounded-lg bg-card overflow-hidden p-2">
             <div className="px-6 py-4 border-b border-border bg-muted/20">
@@ -444,6 +449,108 @@ export function SettingsPage({
             </div>
           </div>
 
+          <Card>
+  <CardHeader>
+    <CardTitle>
+      Public Search Settings
+    </CardTitle>
+  </CardHeader>
+
+  <CardContent className="space-y-6">
+
+    {/* ENABLE SEARCH */}
+    <div className="flex items-center justify-between">
+      <div>
+        <Label>
+          Enable Search
+        </Label>
+
+        <p className="text-sm text-muted-foreground">
+          Show search bar on public website
+        </p>
+      </div>
+
+      <Switch
+        checked={settings.showSearch}
+        onCheckedChange={(value) =>
+          setSettings({
+            ...settings,
+            showSearch: value,
+          })
+        }
+      />
+    </div>
+
+    {/* SEARCH PLACEHOLDER */}
+    <div className="space-y-2">
+      <Label>
+        Search Placeholder
+      </Label>
+
+      <Input
+        placeholder="Search..."
+        value={
+          settings.searchPlaceholder || ""
+        }
+        onChange={(e) =>
+          setSettings({
+            ...settings,
+            searchPlaceholder:
+              e.target.value,
+          })
+        }
+      />
+    </div>
+
+    {/* SEARCH IN PAGES */}
+    <div className="flex items-center justify-between">
+      <div>
+        <Label>
+          Search In Pages
+        </Label>
+
+        <p className="text-sm text-muted-foreground">
+          Include pages in search results
+        </p>
+      </div>
+
+      <Switch
+        checked={settings.searchInPages}
+        onCheckedChange={(value) =>
+          setSettings({
+            ...settings,
+            searchInPages: value,
+          })
+        }
+      />
+    </div>
+
+    {/* SEARCH IN POSTS */}
+    <div className="flex items-center justify-between">
+      <div>
+        <Label>
+          Search In Posts
+        </Label>
+
+        <p className="text-sm text-muted-foreground">
+          Include posts in search results
+        </p>
+      </div>
+
+      <Switch
+        checked={settings.searchInPosts}
+        onCheckedChange={(value) =>
+          setSettings({
+            ...settings,
+            searchInPosts: value,
+          })
+        }
+      />
+    </div>
+
+  </CardContent>
+</Card>
+
           {/* Action Buttons */}
           <div className="flex items-center justify-end gap-3 pt-6 border-t border-border">
             {hasChanges && (
@@ -476,36 +583,12 @@ export function SettingsPage({
               {saveStatus === "idle" &&
                 (hasChanges ? "Save Changes" : "No Changes")}
             </button>
-            <button
-              type="button"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              onClick={async () => {
-                try {
-                  const res = await fetch("/api/permissions/seed", {
-                    method: "POST",
-                  });
 
-                  const data = await res.json();
-
-                  console.log(data);
-
-                  if (!res.ok) {
-                    alert(data.message || "Something went wrong");
-                    return;
-                  }
-
-                  alert("Permissions seeded successfully");
-                } catch (error) {
-                  console.error(error);
-                  alert("Failed to seed permissions");
-                }
-              }}
-            >
-              Seed Permissions
-            </button>
           </div>
         </form>
       </div>
     </div>
+
+    
   );
 }

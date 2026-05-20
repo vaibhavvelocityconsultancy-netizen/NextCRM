@@ -25,27 +25,45 @@ export async function updateSettings(input) {
   await getSettings();
 
   // Validation
-  if (input.homepageType === "page" && !input.homepagePageId) {
-    throw new Error("Homepage page is required when homepage type is page");
+  if (
+    input.homepageType === "page" &&
+    !input.homepagePageId
+  ) {
+    throw new Error(
+      "Homepage page is required when homepage type is page"
+    );
   }
 
   if (
     input.homepagePageId &&
     input.postsPageId &&
-    Number(input.homepagePageId) === Number(input.postsPageId)
+    Number(input.homepagePageId) ===
+      Number(input.postsPageId)
   ) {
-    throw new Error("Homepage and Posts Page cannot be the same");
+    throw new Error(
+      "Homepage and Posts Page cannot be the same"
+    );
   }
 
   return prisma.siteSettings.update({
-    where: { id: SETTINGS_ID },
+    where: {
+      id: SETTINGS_ID,
+    },
+
     data: {
       siteName: input.siteName,
+
       siteTagline: input.siteTagline,
+
       logo: input.logo,
+
       favicon: input.favicon,
-      defaultMetaTitle: input.defaultMetaTitle,
-      defaultMetaDescription: input.defaultMetaDescription,
+
+      defaultMetaTitle:
+        input.defaultMetaTitle,
+
+      defaultMetaDescription:
+        input.defaultMetaDescription,
 
       postsPerPage:
         input.postsPerPage !== undefined
@@ -53,6 +71,7 @@ export async function updateSettings(input) {
           : undefined,
 
       homepageType: input.homepageType,
+
       homepagePageId:
         input.homepageType === "posts"
           ? null
@@ -66,10 +85,31 @@ export async function updateSettings(input) {
           : input.postsPageId !== undefined
             ? Number(input.postsPageId)
             : undefined,
+
       globalCss: input.globalCss,
+
       showAdminToolbar:
         input.showAdminToolbar !== undefined
           ? Boolean(input.showAdminToolbar)
+          : undefined,
+
+      // SEARCH SETTINGS
+      showSearch:
+        input.showSearch !== undefined
+          ? Boolean(input.showSearch)
+          : undefined,
+
+      searchPlaceholder:
+        input.searchPlaceholder,
+
+      searchInPages:
+        input.searchInPages !== undefined
+          ? Boolean(input.searchInPages)
+          : undefined,
+
+      searchInPosts:
+        input.searchInPosts !== undefined
+          ? Boolean(input.searchInPosts)
           : undefined,
     },
   });

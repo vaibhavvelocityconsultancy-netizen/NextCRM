@@ -49,6 +49,7 @@ export const authOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.name = user.name;
         token.rememberMe = user.rememberMe;
         // If rememberMe is false — token expires when browser closes
         if (!user.rememberMe) {
@@ -60,6 +61,7 @@ export const authOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id;
+        session.user.name = token.name;
         session.user.role = token.role;
       }
       return session;

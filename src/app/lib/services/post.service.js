@@ -1,7 +1,7 @@
 // lib/services/posts.service.js
 
 import { prisma } from "../prisma.js";
-import { requirePermission } from "../withPermission.js";
+import { requireAuth, requirePermission } from "../withPermission.js";
 
 // ─── Helpers ──────────────────────────────────────────────
 
@@ -45,6 +45,7 @@ export async function getAllPosts() {
       updatedAt: true,
       categories: { select: { id: true, name: true } },
       tags: { select: { id: true, name: true } },
+      _count: { select: { comments: true } },
     },
   });
 }
@@ -57,6 +58,7 @@ export async function getPostById(id) {
     include: {
       categories: true,
       tags: true,
+      author: true,
     },
   });
 }
@@ -67,6 +69,7 @@ export async function getPostBySlug(slug) {
     include: {
       categories: true,
       tags: true,
+      author: true,
     },
   });
 }
@@ -91,6 +94,7 @@ export async function getPublishedPosts() {
 export async function createPost(input) {
   await requirePermission("posts_create");
 
+  const session = await requireAuth();
   const slug = input.slug?.trim()
     ? generateSlug(input.slug)
     : generateSlug(input.title);
@@ -105,16 +109,17 @@ export async function createPost(input) {
       publishedAt:
         rest.status === "PUBLISHED" ? (rest.publishedAt ?? new Date()) : null,
       categories: { connect: categoryIds.map((id) => ({ id })) },
+      author: { connect: { id: Number(session.user.id) } },
       tags: { connect: tagIds.map((id) => ({ id })) },
     },
-    include: { categories: true, tags: true },
+    include: { categories: true, tags: true, author: true },
   });
-}
+} 
 
 export async function updatePost(id, input) {
   await requirePermission("posts_edit_any");
 
-  const { id: _, createdAt, updatedAt, categoryIds, tagIds, ...rest } = input;
+  const { id: _, createdAt, updatedAt, categoryIds, tagIds, authorId, author, ...rest } = input;
 
   if (rest.title && !rest.slug) rest.slug = generateSlug(rest.title);
   if (rest.slug) {
@@ -137,11 +142,12 @@ export async function updatePost(id, input) {
       ...(categoryIds !== undefined && {
         categories: { set: categoryIds.map((id) => ({ id })) },
       }),
+      
       ...(tagIds !== undefined && {
         tags: { set: tagIds.map((id) => ({ id })) },
       }),
     },
-    include: { categories: true, tags: true },
+    include: { categories: true, tags: true, author: true },
   });
 }
 
@@ -177,6 +183,11 @@ export async function publishPost(id) {
     data: {
       status: "PUBLISHED",
       publishedAt: new Date(),
+    },
+    include: {
+      categories: true,
+      tags: true,
+      author: true,
     },
   });
 }

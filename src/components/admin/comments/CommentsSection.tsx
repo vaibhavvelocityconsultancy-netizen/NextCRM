@@ -146,7 +146,7 @@ export default function CommentsSection() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-8  mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold text-gray-800">Comments</h1>

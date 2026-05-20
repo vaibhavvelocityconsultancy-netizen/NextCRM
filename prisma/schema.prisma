@@ -43,9 +43,9 @@ model FormSubmission {
   formId    Int
   data      Json
   ipAddress String?
+  createdAt DateTime  @default(now())
   read      Boolean   @default(false)
   readAt    DateTime?
-  createdAt DateTime  @default(now())
   form      Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
 }
 

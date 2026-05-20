@@ -1,11 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma";
 import { ApiError } from "../utils/ApiError";
-import {
-  
-  canManageUser,
-  normalizeRole,
-} from "../permissions";
+import { canManageUser, normalizeRole } from "../permissions";
 import {
   requireCanManageUser,
   requireAuth,
@@ -17,6 +13,7 @@ import {
 
 const safeSelect = {
   id: true,
+  name: true,
   email: true,
   role: true,
   createdAt: true,
@@ -52,7 +49,7 @@ export const getUsers = async () => {
     },
     select: safeSelect,
   });
-    return users;
+  return users;
 };
 
 // get single user by id
@@ -76,10 +73,13 @@ export const getUserById = async (id) => {
 };
 
 // create new user
-export const createUser = async ({ email, password, role }) => {
+export const createUser = async ({ name, email, password, role }) => {
   await requirePermission("users_create");
 
   // validate inputs
+  if (!name?.trim()) {
+    throw new ApiError(400, "Name is required");
+  }
   if (!email?.trim()) throw new ApiError(400, "Email is required");
   if (!password?.trim()) throw new ApiError(400, "Password is required");
   if (!role?.trim()) throw new ApiError(400, "Role is required");
@@ -102,6 +102,7 @@ export const createUser = async ({ email, password, role }) => {
   // create user
   const user = await prisma.user.create({
     data: {
+      name,
       email,
       password: hashedPassword,
       role: normalizedRole,
@@ -206,6 +207,19 @@ export async function deleteUser(id, actorRole) {
   return prisma.user.delete({ where: { id: Number(id) } });
 }
 
+// ── Update own profile (no permission check) ──────────────
+export async function updateOwnProfile(id, { name, password }) {
+  const updateData = {};
+  if (name !== undefined) updateData.name = name;
+  if (password !== undefined) updateData.password = await bcrypt.hash(password, 10);
+
+  return prisma.user.update({
+    where: { id: Number(id) },
+    data: updateData,
+    select: safeSelect,
+  });
+}
+
 // ── Get/set user-specific permission overrides ────────────
 
 export async function getUserPermissions(userId) {
@@ -251,10 +265,7 @@ export async function removeUserPermission(userId, permissionName) {
     },
   });
   if (!permission)
-    throw new ApiError(
-      404,
-      `Permission "${permissionName}" not found`
-    );
+    throw new ApiError(404, `Permission "${permissionName}" not found`);
 
   return prisma.userPermission.deleteMany({
     where: {

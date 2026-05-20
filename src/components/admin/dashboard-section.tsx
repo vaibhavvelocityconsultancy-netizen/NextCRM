@@ -99,7 +99,7 @@ export function DashboardSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-linear-to-br from-background via-background to-background/95">
+      <div className="flex items-center justify-center max-w-4xl bg-linear-to-br from-background via-background to-background/95">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-sidebar-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-muted-foreground">Loading dashboard...</p>

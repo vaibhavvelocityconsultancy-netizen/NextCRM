@@ -5,6 +5,7 @@ import {
   getUserById,
   updateUser,
   deleteUser,
+  updateOwnProfile,
 } from "@/src/app/lib/services/user.service";
 
 import {
@@ -19,8 +20,9 @@ import { asyncHandler } from "@/src/app/lib/utils/asyncHandler";
 export const GET = asyncHandler(async (req, { params }) => {
   await requirePermission("users_view");
 
-  const user = await getUserById(params.id);
+  const { id } = await params;
 
+  const user = await getUserById(id);
   return Response.json(
     new ApiResponse(200, user, "User fetched successfully"),
     { status: 200 },
@@ -28,25 +30,42 @@ export const GET = asyncHandler(async (req, { params }) => {
 });
 
 // PATCH /api/users/[id]
+// PATCH /api/users/[id]
 export const PATCH = asyncHandler(async (req, { params }) => {
-  await requirePermission("users_edit");
-
-  await requireCanManageUser(Number(params.id));
-
+  const session = await getServerSession(authOptions);
+  const actorId = Number(session?.user?.id);
+  const { id } = await params;
+  const targetId = Number(id);
   const body = await req.json();
 
-  const updated = await updateUser(params.id, body);
+  // Self-update — only allow name and password
+  if (actorId === targetId) {
+    const allowedFields = {};
+    if (body.name !== undefined) allowedFields.name = body.name;
+    if (body.password !== undefined) allowedFields.password = body.password;
 
+    const updated = await updateOwnProfile(targetId, allowedFields);
+    return Response.json(
+      new ApiResponse(200, updated, "Profile updated successfully"),
+      { status: 200 },
+    );
+  }
+  // Updating someone else — require permission
+  await requirePermission("users_edit");
+  await requireCanManageUser(targetId);
+
+  const updated = await updateUser(id, body);
   return Response.json(
     new ApiResponse(200, updated, "User updated successfully"),
     { status: 200 },
   );
 });
-
 // DELETE /api/users/[id]
 export const DELETE = asyncHandler(async (req, { params }) => {
   await requirePermission("users_delete");
 
+  const { id } = await params;
+  await requireCanManageUser(Number(id));
   const session = await getServerSession(authOptions);
 
   const actorRole = session?.user?.role;

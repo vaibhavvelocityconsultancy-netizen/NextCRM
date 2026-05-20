@@ -487,7 +487,7 @@ ${itemsCode}
         </div>
       )}
 
-      <div className="flex h-full">
+      <div className="flex h-full px-5">
         {/* ── Sidebar ─────────────────────────────────────── */}
         <div className="w-64 border-r border-border bg-card flex flex-col">
           <div className="p-4 border-b border-border">

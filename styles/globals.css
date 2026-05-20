@@ -142,3 +142,18 @@
   }
 }
 
+
+:root {
+  --sidebar-width: 16rem;
+  --sidebar-width-icon: 3rem;
+}
+
+@layer base {
+  .sidebar-open {
+    margin-left: var(--sidebar-width);
+  }
+  
+  .sidebar-collapsed {
+    margin-left: var(--sidebar-width-icon);
+  }
+}
