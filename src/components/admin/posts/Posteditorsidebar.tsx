@@ -5,8 +5,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 // import { Post } from "../Cms";
 import { SeoPanel } from "../pages/seo-pannel";
 import { Post } from "./Post.type";
+import { MediaPickerModal } from "../../media-manager/MediaPicker";
 // import { SeoPanel } from "../page-editor/seo-pannel";
-
 
 interface PostEditorSidebarProps {
   post: Post;
@@ -58,8 +58,8 @@ function CollapsiblePanel({
 
 export function PostEditorSidebar({ post, onChange }: PostEditorSidebarProps) {
   const format = (post as any).format ?? "standard";
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const [showMediaPicker, setShowMediaPicker] = useState(false);
 
   const handleSeoChange = (seoData: any) => {
     onChange({ ...post, seoData } as any);
@@ -106,7 +106,7 @@ export function PostEditorSidebar({ post, onChange }: PostEditorSidebarProps) {
       </CollapsiblePanel>
 
       {/* SEO */}
-      <CollapsiblePanel title="SEO Settings" defaultOpen={false}>
+      <CollapsiblePanel title="SEO Settings" defaultOpen={true}>
         <div className="p-2">
           <SeoPanel
             pageTitle={post.title}
@@ -118,6 +118,99 @@ export function PostEditorSidebar({ post, onChange }: PostEditorSidebarProps) {
           />
         </div>
       </CollapsiblePanel>
+
+      {/* Featured Image */}
+      <CollapsiblePanel title="Featured Image" defaultOpen={false}>
+        <div className="p-4 space-y-4">
+          {(post as any).featuredImage ? (
+            <div className="relative">
+              <img
+                src={(post as any).featuredImage}
+                alt="Featured"
+                className="
+            w-full
+            h-44
+            object-cover
+            rounded-md
+            border
+            border-border
+          "
+              />
+
+              <button
+                onClick={() =>
+                  onChange({
+                    ...post,
+                    featuredImage: "",
+                  } as any)
+                }
+                className="
+            absolute
+            top-2
+            right-2
+            h-8
+            w-8
+            rounded-md
+            bg-black/70
+            text-white
+            flex
+            items-center
+            justify-center
+          "
+              >
+                ✕
+              </button>
+            </div>
+          ) : (
+            <div
+              className="
+          h-44
+          border
+          border-dashed
+          border-border
+          rounded-md
+          flex
+          items-center
+          justify-center
+          text-sm
+          text-muted-foreground
+        "
+            >
+              No featured image selected
+            </div>
+          )}
+
+          <button
+            onClick={() => setShowMediaPicker(true)}
+            className="
+        w-full
+        h-10
+        rounded-md
+        bg-primary
+        text-primary-foreground
+        text-sm
+        font-medium
+        hover:opacity-90
+      "
+          >
+            Select Featured Image
+          </button>
+        </div>
+      </CollapsiblePanel>
+      <MediaPickerModal
+        open={showMediaPicker}
+        onClose={() => setShowMediaPicker(false)}
+        onSelect={(media: any) => {
+          const mediaHtml = media.mimeType.startsWith("image/")
+            ? `<img src="${media.url}" alt="${media.altText || ""}" />`
+            : `<a href="${media.url}" target="_blank">${media.originalName}</a>`;
+
+          onChange({
+            ...(post as any),
+            featuredImage: media.url,
+          });
+        }}
+      />
     </div>
   );
 }

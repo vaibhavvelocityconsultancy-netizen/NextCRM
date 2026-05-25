@@ -209,17 +209,42 @@ export async function deleteUser(id, actorRole) {
 
 // ── Update own profile (no permission check) ──────────────
 export async function updateOwnProfile(id, { name, password }) {
+  const userId = Number(id);
+
+  if (!userId || isNaN(userId)) {
+    throw new ApiError(400, "Invalid user ID");
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+  });
+  console.log("RAW ID:", id);
+console.log("NUMBER ID:", Number(id));
+
+  if (!existingUser) {
+    throw new ApiError(404, "User not found");
+  }
+
   const updateData = {};
-  if (name !== undefined) updateData.name = name;
-  if (password !== undefined) updateData.password = await bcrypt.hash(password, 10);
+
+  if (name !== undefined) {
+    updateData.name = name;
+  }
+
+  if (password !== undefined) {
+    updateData.password = await bcrypt.hash(password, 10);
+  }
 
   return prisma.user.update({
-    where: { id: Number(id) },
+    where: {
+      id: userId,
+    },
     data: updateData,
     select: safeSelect,
   });
 }
-
 // ── Get/set user-specific permission overrides ────────────
 
 export async function getUserPermissions(userId) {

@@ -24,6 +24,7 @@ export function MediaPickerModal({
   onSelect: (item: MediaItem) => void;
 }) {
   const [media, setMedia] = useState([]);
+  
 
   async function fetchMedia() {
     const res = await fetch("/api/media");

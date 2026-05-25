@@ -261,7 +261,7 @@ function CodeEditor({
   page: Page;
   onChange: (page: Page) => void;
 }) {
-  const [activeCodeTab, setActiveCodeTab] = useState<"html">("html");
+  const [activeCodeTab, setActiveCodeTab] = useState<"html" | "css" | "js">("html");
 
   const monacoOptions = {
     minimap: { enabled: false },
@@ -286,7 +286,7 @@ function CodeEditor({
   return (
     <>
       <div className="flex border-b border-[#dcdcde] bg-[#1e1e1e]">
-        {(["html"] as const).map((tab) => (
+        {(["html", "css", "js"] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveCodeTab(tab)}
