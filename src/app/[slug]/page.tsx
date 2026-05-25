@@ -41,7 +41,7 @@ export default function PreviewPage() {
   const slug = params.slug;
 
   const [page, setPage] = useState<Page | null>(null);
-  const [globalCss, setGlobalCss] = useState(""); // ← already declared ✅
+  const [globalCss, setGlobalCss] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
@@ -53,6 +53,7 @@ export default function PreviewPage() {
   const [posts, setPosts] = useState<any[]>([]);
   const [processedHtml, setProcessedHtml] = useState(page?.html ?? "");
   const [hasForms, setHasForms] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { menus, loading: menusLoading } = useMenusPreview();
 
@@ -84,7 +85,7 @@ export default function PreviewPage() {
     fetchFooterSettings();
   }, []);
 
-  // ── Fetch global CSS ── ← ADD THIS
+  // ── Fetch global CSS ──
   useEffect(() => {
     const fetchGlobalCss = async () => {
       try {
@@ -132,7 +133,6 @@ export default function PreviewPage() {
           setPage(data.data);
           setNotFound(false);
 
-          // ── Process form embeds ──
           const { html, hasForms } = await injectForms(data.data.html);
           setProcessedHtml(html);
           setHasForms(hasForms);
@@ -201,8 +201,6 @@ export default function PreviewPage() {
     );
   }
 
-  // ── Helpers ──
-
   const buildTree = (items: any[]) => {
     const map = new Map();
     items.forEach((item) => map.set(item.id, { ...item, children: [] }));
@@ -215,14 +213,14 @@ export default function PreviewPage() {
     return roots;
   };
 
-  const mapItems = (items: any[], className: string): string =>
+  const mapItems = (items: any[], className: string, isMobile = false): string =>
     items
       .map((item) => {
         const href =
           item.type === "page" && item.slug ? `/${item.slug}` : item.url || "#";
         const childrenHtml =
           item.children?.length > 0
-            ? `<ul class="cms-submenu">${mapItems(item.children, className)}</ul>`
+            ? `<ul class="cms-submenu ${isMobile ? 'cms-submenu-mobile' : ''}">${mapItems(item.children, className, isMobile)}</ul>`
             : "";
         return `
         <li>
@@ -322,60 +320,152 @@ export default function PreviewPage() {
         })
       : "";
 
-  // ── Shared CSS ──
+  // ── Responsive CSS ──
   const sharedCss = `
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100vh; font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; }
     body { display: flex; flex-direction: column; background: #ffffff; color: #111827; }
 
+    /* Container */
+    .container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
+    @media (min-width: 640px) { .container { padding: 0 1.5rem; } }
+    @media (min-width: 1024px) { .container { padding: 0 2rem; } }
+
     /* ── Navbar ── */
     .cms-navbar { position: sticky; top: 0; z-index: 100; background: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-    .cms-navbar-inner, .cms-footer-inner { width: min(1200px, calc(100% - 2rem)); margin: 0 auto; }
-    .cms-navbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; gap: 1rem; }
+    .cms-navbar-inner { width: min(1280px, calc(100% - 2rem)); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; gap: 1rem; }
+    
+    /* Mobile Menu Button */
+    .cms-mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; padding: 0.5rem; font-size: 1.5rem; color: #374151; }
+    @media (max-width: 768px) { 
+      .cms-mobile-menu-btn { display: block; }
+      .cms-menu { display: none; position: fixed; top: 60px; left: 0; right: 0; background: white; flex-direction: column; padding: 1rem; gap: 0.5rem; border-bottom: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); max-height: calc(100vh - 60px); overflow-y: auto; z-index: 99; }
+      .cms-menu.open { display: flex; }
+      .cms-menu > li { width: 100%; }
+      .cms-link { display: block; padding: 0.75rem 1rem; }
+      .cms-submenu { position: static; opacity: 1; visibility: visible; box-shadow: none; border: none; border-left: 2px solid #e5e7eb; margin-left: 1rem; padding-left: 0.5rem; display: none; }
+      .cms-menu > li:hover > .cms-submenu { display: block; }
+    }
+
     .cms-brand { color: #111827; text-decoration: none; font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
     .cms-menu { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0; align-items: center; }
     .cms-menu > li { position: relative; }
     .cms-link { display: block; color: #374151; text-decoration: none; font-weight: 500; font-size: 0.9rem; padding: 0.5rem 0.75rem; border-radius: 6px; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+    @media (max-width: 768px) { .cms-link { white-space: normal; } }
     .cms-link:hover { background: #f3f4f6; color: #111827; }
     .cms-menu > li:has(.cms-submenu) > .cms-link::after { content: ''; display: inline-block; margin-left: 6px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 4px solid currentColor; vertical-align: middle; opacity: 0.6; transition: transform 0.2s; }
     .cms-menu > li:has(.cms-submenu):hover > .cms-link::after { transform: rotate(180deg); }
-    .cms-submenu { position: absolute; top: 100%; left: 0; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.10); list-style: none; margin: 0; padding: 0.375rem; padding-top: 10px; opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0.18s; pointer-events: none; z-index: 200; }
+    .cms-submenu { position: absolute; top: 100%; left: 0; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.10); list-style: none; margin: 0; padding: 0.375rem; padding-top: 10px; opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0.18s; pointer-events: none; z-index: 200; min-width: 200px; }
+    @media (max-width: 768px) { .cms-submenu { min-width: auto; } }
     .cms-menu > li:hover > .cms-submenu, .cms-submenu li:hover > .cms-submenu { opacity: 1; visibility: visible; pointer-events: auto; }
-    .cms-menu > li::after { content: ''; position: absolute; bottom: -10px; left: 0; right: 0; height: 10px; background: transparent; }
     .cms-submenu .cms-submenu { top: -0.375rem; left: calc(100% + 6px); }
-    .cms-submenu li { position: relative; }
-    .cms-submenu a { display: block; padding: 0.5rem 0.875rem; color: #374151; text-decoration: none; font-size: 0.875rem; border-radius: 7px; transition: background 0.12s; }
-    .cms-submenu a:hover { background: #f3f4f6; color: #111827; }
+    @media (max-width: 768px) { .cms-submenu .cms-submenu { left: 0; top: 0; } }
+
+    /* Search */
+    .cms-search-container { position: relative; }
+    @media (max-width: 768px) { .cms-search-container { flex: 1; } }
+    .cms-search-wrap { display: flex; align-items: center; gap: 0.5rem; }
+    .cms-search-input { padding: 0.5rem 2rem 0.5rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 0.875rem; width: 200px; transition: width 0.2s; }
+    .cms-search-input:focus { outline: none; border-color: #6366f1; width: 250px; }
+    @media (max-width: 768px) { 
+      .cms-search-input { width: 150px; }
+      .cms-search-input:focus { width: 180px; }
+    }
+    @media (max-width: 480px) { .cms-search-input { width: 120px; } }
+    .cms-search-clear { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; font-size: 0.875rem; padding: 0.25rem; display: none; align-items: center; justify-content: center; }
+    .cms-search-btn { background: none; border: none; cursor: pointer; font-size: 1rem; padding: 0.5rem; color: #374151; }
+    .cms-search-dropdown { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,.10); z-index: 300; overflow: hidden; display: none; }
+    @media (max-width: 768px) { .cms-search-dropdown { left: auto; right: 0; width: 300px; } }
+    @media (max-width: 480px) { .cms-search-dropdown { width: 280px; } }
+    .cms-search-dropdown.open { display: block; }
+    .cms-search-dropdown-item { display: flex; align-items: center; gap: 10px; padding: .625rem 1rem; cursor: pointer; transition: background .12s; text-decoration: none; color: #111827; }
+    .cms-search-dropdown-item:hover { background: #f3f4f6; }
+    .cms-search-dropdown-type { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #6366f1; background: #eef2ff; padding: .15rem .5rem; border-radius: 999px; white-space: nowrap; }
+    .cms-search-dropdown-title { font-size: .875rem; font-weight: 500; flex: 1; word-break: break-word; }
+    .cms-search-dropdown-empty { padding: 1rem; text-align: center; font-size: .875rem; color: #9ca3af; }
 
     /* ── Footer ── */
     .cms-footer { margin-top: auto; background: #fff; color: #6c757d; border-top: 1px solid #e5e7eb; }
-    .cms-footer-inner { width: min(1200px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 1.5rem; }
-    .footer-top { display: grid; grid-template-columns: minmax(180px,1fr) minmax(180px,1fr) minmax(260px,2fr); gap: 3rem; margin-bottom: 2rem; align-items: start; }
+    .cms-footer-inner { width: min(1280px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 1.5rem; }
+    .footer-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-bottom: 2rem; align-items: start; }
+    @media (max-width: 900px) { .footer-top { grid-template-columns: 1fr; gap: 2rem; } }
     .footer-brand { display: flex; flex-direction: column; align-items: flex-start; }
     .footer-logo { max-width: 140px; height: auto; margin-bottom: 1rem; }
     .footer-brand-name { color: #111827; text-decoration: none; font-size: 1.125rem; font-weight: 700; margin-bottom: 0.5rem; }
     .footer-brand-desc { font-size: 0.875rem; color: #6c757d; margin: 0; line-height: 1.5; }
-    .footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 2rem; width: 100%; }
+    .footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem; width: 100%; }
+    @media (max-width: 640px) { .footer-cols { grid-template-columns: 1fr; gap: 1.5rem; } }
     .footer-col-title { color: #111827; font-size: 0.875rem; font-weight: 600; margin: 0 0 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
     .footer-col-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-    .footer-col-link { color: #6c757d; text-decoration: none; font-size: 0.875rem; transition: color 0.15s; }
+    .footer-col-link { color: #6c757d; text-decoration: none; font-size: 0.875rem; transition: color 0.15s; display: inline-block; }
     .footer-col-link:hover { color: #111827; }
     .footer-contact { display: flex; flex-direction: column; align-items: flex-start; }
-    .footer-contact-text { font-size: 0.875rem; color: #6c757d; margin: 0 0 0.5rem; line-height: 1.5; }
-    .footer-contact-link { color: #6c757d; text-decoration: none; font-size: 0.875rem; margin-bottom: 1rem; transition: color 0.15s; }
+    .footer-contact-text { font-size: 0.875rem; color: #6c757d; margin: 0 0 0.5rem; line-height: 1.5; word-break: break-word; }
+    .footer-contact-link { color: #6c757d; text-decoration: none; font-size: 0.875rem; margin-bottom: 1rem; transition: color 0.15s; word-break: break-all; }
     .footer-contact-link:hover { color: #111827; }
-    .footer-social { display: flex; gap: 1rem; margin-top: 0.5rem; }
+    .footer-social { display: flex; gap: 1rem; margin-top: 0.5rem; flex-wrap: wrap; }
     .footer-social-link { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; transition: opacity 0.15s; }
     .footer-social-link:hover { opacity: 0.8; }
     .footer-social-icon { width: 20px; height: 20px; object-fit: contain; }
     .footer-bottom { border-top: 1px solid #e5e7eb; padding-top: 1.5rem; text-align: center; font-size: 0.75rem; color: #9ca3af; }
-    @media (max-width: 900px) { .footer-top { grid-template-columns: 1fr; gap: 2rem; } .footer-cols { grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); } }
+    
+    /* Responsive Images */
+    img { max-width: 100%; height: auto; }
+    
+    /* Content Area Responsive */
+    .cms-page-wrapper { flex: 1; min-height: calc(100vh - 140px); width: 100%; overflow-x: hidden; }
+    .cms-page-wrapper > * { max-width: 100%; overflow-x: auto; }
+    
+    /* Tables Responsive */
+    table { width: 100%; overflow-x: auto; display: block; }
+    
+    /* Videos Responsive */
+    video, iframe[src*="youtube"], iframe[src*="vimeo"] { max-width: 100%; height: auto; }
+    
+    /* Forms Responsive */
+    input, textarea, select { max-width: 100%; }
+    
+    /* Grid Responsive for Posts */
+    .posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; }
+    @media (max-width: 768px) { .posts-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; } }
+    @media (max-width: 640px) { .posts-grid { grid-template-columns: 1fr; gap: 1rem; } }
+    
+    /* Page Header Responsive */
+    .page-header { background: #f9fafb; border-bottom: 1px solid #e5e7eb; padding: 3rem 1rem; }
+    @media (max-width: 768px) { .page-header { padding: 2rem 1rem; } }
+    @media (max-width: 640px) { .page-header { padding: 1.5rem 1rem; } }
+    .page-header-inner { max-width: 1200px; margin: 0 auto; }
+    .page-header h1 { font-size: 2rem; font-weight: 800; color: #111827; margin: 0 0 0.5rem; word-break: break-word; }
+    @media (max-width: 768px) { .page-header h1 { font-size: 1.75rem; } }
+    @media (max-width: 640px) { .page-header h1 { font-size: 1.5rem; } }
+    .page-header p { color: #6b7280; margin: 0; }
+    
+    /* Post Cards Responsive */
+    .post-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; transition: box-shadow 0.2s; display: flex; flex-direction: column; }
+    .post-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .post-image { width: 100%; height: 200px; object-fit: cover; display: block; }
+    @media (max-width: 640px) { .post-image { height: 180px; } }
+    .post-body { padding: 1.25rem; display: flex; flex-direction: column; flex: 1; }
+    @media (max-width: 640px) { .post-body { padding: 1rem; } }
+    .post-cats { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .post-cat { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; background: #f3f4f6; padding: 0.2rem 0.6rem; border-radius: 999px; }
+    .post-title { font-size: 1.125rem; font-weight: 700; margin: 0 0 0.5rem; line-height: 1.3; }
+    @media (max-width: 640px) { .post-title { font-size: 1rem; } }
+    .post-title a { color: #111827; text-decoration: none; }
+    .post-title a:hover { color: #374151; }
+    .post-excerpt { font-size: 0.9rem; color: #6b7280; margin: 0 0 1rem; line-height: 1.6; flex: 1; }
+    @media (max-width: 640px) { .post-excerpt { font-size: 0.85rem; } }
+    .post-footer-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+    .post-date { font-size: 0.8rem; color: #9ca3af; }
+    .read-more { font-size: 0.875rem; color: #111827; font-weight: 600; text-decoration: none; }
+    .read-more:hover { text-decoration: underline; }
+    .empty { text-align: center; padding: 4rem 1rem; color: #6b7280; }
   `;
 
-  // ── Shared head tags ──
+  // Shared head tags
   const sharedHead = (title: string, extraMeta = "") => `
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>${title}</title>
     ${settings.favicon ? `<link rel="icon" href="${settings.favicon}" />` : ""}
     <script src="https://cdn.tailwindcss.com"></script>
@@ -387,22 +477,67 @@ export default function PreviewPage() {
     </style>
   `;
 
-  // ── Shared navbar + footer ──
+  // Responsive navbar
   const sharedNavbar = `
-    <nav class="cms-navbar">
-      <div class="cms-navbar-inner">
-        <a href="/home" class="cms-brand" onclick="handleNav(event,'/home')">
-          ${
-            settings.logo
-              ? `<img src="${settings.logo}" alt="${settings.siteName}" style="height:40px;object-fit:contain;" />`
-              : settings.siteName
-          }
-        </a>
-        <ul class="cms-menu">
-          ${headerMenu ? mapItems(buildTree(headerMenu.items), "cms-link") : ""}
-        </ul>
-      </div>
-    </nav>`;
+<nav class="cms-navbar">
+  <div class="cms-navbar-inner">
+    <a href="/home" class="cms-brand" onclick="handleNav(event,'/home')">
+      ${
+        settings.logo
+          ? `<img src="${settings.logo}" alt="${settings.siteName}" style="height:40px;object-fit:contain;" />`
+          : settings.siteName
+      }
+    </a>
+
+    <button class="cms-mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Menu">
+      ☰
+    </button>
+
+    <ul class="cms-menu" id="mobileMenu">
+      ${headerMenu ? mapItems(buildTree(headerMenu.items), "cms-link") : ""}
+    </ul>
+
+    ${
+      settings.showSearch !== false
+        ? `
+    <div class="cms-search-container">
+      <form class="cms-search-form" onsubmit="handleSearch(event)">
+        <div class="cms-search-wrap">
+          <input
+            type="text"
+            id="cms-search-input"
+            class="cms-search-input"
+            placeholder="${settings.searchPlaceholder || "Search..."}"
+            oninput="handleLiveSearch(this.value); toggleClearBtn(this.value);"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="cms-search-clear"
+            class="cms-search-clear"
+            onclick="clearSearch()"
+            style="display:none;"
+            aria-label="Clear"
+          >
+            ✕
+          </button>
+          <button
+            type="submit"
+            class="cms-search-btn"
+            aria-label="Search"
+          >
+            🔍
+          </button>
+          <div id="cms-search-dropdown" class="cms-search-dropdown"></div>
+        </div>
+      </form>
+    </div>
+    `
+        : ""
+    }
+  </div>
+</nav>
+`;
 
   const sharedFooter = `
     <footer class="cms-footer">
@@ -422,13 +557,91 @@ export default function PreviewPage() {
 
   const sharedScript = `
     <script>
-      function handleNav(event, url) {
-        event.preventDefault();
-        window.parent.postMessage({ type: "NAVIGATE", url: url }, "*");
-      }
+     function toggleMobileMenu() {
+       var menu = document.getElementById("mobileMenu");
+       if (menu) menu.classList.toggle("open");
+     }
+     
+     function handleNav(e, url) {
+       e.preventDefault();
+       window.parent.postMessage({ type: "NAVIGATE", url }, "*");
+       // Close mobile menu on navigation
+       var menu = document.getElementById("mobileMenu");
+       if (menu) menu.classList.remove("open");
+     }
+     
+     function handleSearch(event) {
+       event.preventDefault();
+       var q = document.getElementById("cms-search-input").value.trim();
+       if (q) window.parent.postMessage({ type: "NAVIGATE", url: "/search?q=" + encodeURIComponent(q) }, "*");
+     }
+     
+     function toggleClearBtn(value) {
+       var btn = document.getElementById("cms-search-clear");
+       if (btn) btn.style.display = value.trim() ? "flex" : "none";
+     }
+     
+     function clearSearch() {
+       var input = document.getElementById("cms-search-input");
+       var dropdown = document.getElementById("cms-search-dropdown");
+       var btn = document.getElementById("cms-search-clear");
+       if (input) input.value = "";
+       if (btn) btn.style.display = "none";
+       if (dropdown) { dropdown.innerHTML = ""; dropdown.classList.remove("open"); }
+       input && input.focus();
+     }
+     
+     var searchTimer = null;
+     function handleLiveSearch(value) {
+       var dropdown = document.getElementById("cms-search-dropdown");
+       var q = value.trim();
+       if (!q) { dropdown.innerHTML = ""; dropdown.classList.remove("open"); return; }
+       clearTimeout(searchTimer);
+       searchTimer = setTimeout(async function() {
+         dropdown.innerHTML = '<div class="cms-search-dropdown-loading">Searching...</div>';
+         dropdown.classList.add("open");
+         try {
+           var res = await fetch("/api/search?q=" + encodeURIComponent(q));
+           var data = await res.json();
+           var results = Array.isArray(data)
+             ? data
+             : (data.data ?? []);      
+           if (results.length === 0) { dropdown.innerHTML = '<div class="cms-search-dropdown-empty">No results found.</div>'; return; }
+           dropdown.innerHTML = results.slice(0, 6).map(function(r) {
+             var href = r.type === "post" ? "/posts/" + r.slug : "/" + r.slug;
+             return '<a class="cms-search-dropdown-item" href="' + href + '" onclick="handleNav(event,\'' + href + '\')">'
+               + '<span class="cms-search-dropdown-type">' + (r.type === "post" ? "Post" : "Page") + '</span>'
+               + '<span class="cms-search-dropdown-title">' + r.title + '</span>'
+               + '</a>';
+           }).join("");
+         } catch { dropdown.innerHTML = '<div class="cms-search-dropdown-empty">Search unavailable.</div>'; }
+       }, 300);
+     }
+     
+     document.addEventListener("click", function(e) {
+       var container = document.querySelector(".cms-search-container");
+       if (container && !container.contains(e.target)) {
+         var dropdown = document.getElementById("cms-search-dropdown");
+         if (dropdown) { dropdown.innerHTML = ""; dropdown.classList.remove("open"); }
+       }
+       // Close mobile menu when clicking outside
+       var menu = document.getElementById("mobileMenu");
+       var menuBtn = document.querySelector(".cms-mobile-menu-btn");
+       if (menu && menu.classList.contains("open") && menuBtn && !menuBtn.contains(e.target) && !menu.contains(e.target)) {
+         menu.classList.remove("open");
+       }
+     });
+     
+     // Handle window resize - close mobile menu on desktop view
+     window.addEventListener("resize", function() {
+       if (window.innerWidth > 768) {
+         var menu = document.getElementById("mobileMenu");
+         if (menu) menu.classList.remove("open");
+       }
+     });
     </script>`;
 
-  // ── Posts page ──
+  // Posts page
   if (isPostsPage && page && settings) {
     const postsHtml =
       posts.length === 0
@@ -440,7 +653,7 @@ export default function PreviewPage() {
             ${
               post.featuredImage
                 ? `<a href="/posts/${post.slug}" onclick="handleNav(event,'/posts/${post.slug}')">
-                  <img src="${post.featuredImage}" alt="${post.title}" class="post-image" />
+                  <img src="${post.featuredImage}" alt="${post.title}" class="post-image" loading="lazy" />
                  </a>`
                 : ""
             }
@@ -472,27 +685,9 @@ export default function PreviewPage() {
 <head>
   ${sharedHead(`${page.title} — ${settings.siteName}`)}
   <style>
-    .page-header { background: #f9fafb; border-bottom: 1px solid #e5e7eb; padding: 3rem 1rem; }
-    .page-header-inner { max-width: 1200px; margin: 0 auto; }
-    .page-header h1 { font-size: 2rem; font-weight: 800; color: #111827; margin: 0 0 0.5rem; }
-    .page-header p { color: #6b7280; margin: 0; }
-    .posts-wrapper { flex: 1; width: min(1200px, calc(100% - 2rem)); margin: 3rem auto; padding-bottom: 4rem; }
-    .posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px,1fr)); gap: 2rem; }
-    .post-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; transition: box-shadow 0.2s; display: flex; flex-direction: column; }
-    .post-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
-    .post-image { width: 100%; height: 200px; object-fit: cover; display: block; }
-    .post-body { padding: 1.25rem; display: flex; flex-direction: column; flex: 1; }
-    .post-cats { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
-    .post-cat { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; background: #f3f4f6; padding: 0.2rem 0.6rem; border-radius: 999px; }
-    .post-title { font-size: 1.125rem; font-weight: 700; margin: 0 0 0.5rem; line-height: 1.3; }
-    .post-title a { color: #111827; text-decoration: none; }
-    .post-title a:hover { color: #374151; }
-    .post-excerpt { font-size: 0.9rem; color: #6b7280; margin: 0 0 1rem; line-height: 1.6; flex: 1; }
-    .post-footer-row { display: flex; align-items: center; justify-content: space-between; }
-    .post-date { font-size: 0.8rem; color: #9ca3af; }
-    .read-more { font-size: 0.875rem; color: #111827; font-weight: 600; text-decoration: none; }
-    .read-more:hover { text-decoration: underline; }
-    .empty { text-align: center; padding: 4rem 1rem; color: #6b7280; }
+    .posts-wrapper { flex: 1; width: min(1280px, calc(100% - 2rem)); margin: 3rem auto; padding-bottom: 4rem; }
+    @media (max-width: 768px) { .posts-wrapper { margin: 2rem auto; padding-bottom: 3rem; } }
+    @media (max-width: 640px) { .posts-wrapper { margin: 1.5rem auto; padding-bottom: 2rem; } }
   </style>
 </head>
 <body>
@@ -526,7 +721,7 @@ export default function PreviewPage() {
     );
   }
 
-  // ── Regular page ──
+  // Regular page
   const fullHtml = `<!DOCTYPE html>
 <html>
 <head>
@@ -552,7 +747,12 @@ export default function PreviewPage() {
     `,
   )}
   <style>
-    .cms-page-wrapper { flex: 1; min-height: calc(100vh - 140px); }
+    .cms-page-wrapper { flex: 1; min-height: calc(100vh - 140px); width: 100%; overflow-x: hidden; }
+    /* Ensure content is responsive */
+    .cms-page-wrapper img { max-width: 100%; height: auto; }
+    .cms-page-wrapper table { width: 100%; overflow-x: auto; display: block; }
+    .cms-page-wrapper video, 
+    .cms-page-wrapper iframe { max-width: 100%; }
     /* ── Page CSS ── */
     ${page.css || ""}
     ${hasForms ? FORM_CSS : ""}
@@ -562,7 +762,9 @@ export default function PreviewPage() {
   ${adminToolbarHtml}
   ${sharedNavbar}
   <main class="cms-page-wrapper">
+<div class="container">
 ${processedHtml}
+</div>
   </main>
   ${sharedFooter}
   <script>

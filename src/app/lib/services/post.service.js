@@ -44,6 +44,8 @@ export async function getAllPosts() {
       createdAt: true,
       updatedAt: true,
       categories: { select: { id: true, name: true } },
+      featuredImage: true,
+      author: { select: { id: true, name: true } },
       tags: { select: { id: true, name: true } },
       _count: { select: { comments: true } },
     },
@@ -70,6 +72,7 @@ export async function getPostBySlug(slug) {
       categories: true,
       tags: true,
       author: true,
+      
     },
   });
 }
@@ -100,6 +103,8 @@ export async function createPost(input) {
     : generateSlug(input.title);
   await ensureUniqueSlug(prisma.post, slug);
 
+  // console.log("SESSION:", session);
+  // console.log("USER ID:", session?.user?.id);
   const { categoryIds = [], tagIds = [], ...rest } = input;
   console.log("POST INPUT:", input);
   return prisma.post.create({
@@ -114,12 +119,21 @@ export async function createPost(input) {
     },
     include: { categories: true, tags: true, author: true },
   });
-} 
+}
 
 export async function updatePost(id, input) {
   await requirePermission("posts_edit_any");
 
-  const { id: _, createdAt, updatedAt, categoryIds, tagIds, authorId, author, ...rest } = input;
+  const {
+    id: _,
+    createdAt,
+    updatedAt,
+    categoryIds,
+    tagIds,
+    authorId,
+    author,
+    ...rest
+  } = input;
 
   if (rest.title && !rest.slug) rest.slug = generateSlug(rest.title);
   if (rest.slug) {
@@ -142,7 +156,7 @@ export async function updatePost(id, input) {
       ...(categoryIds !== undefined && {
         categories: { set: categoryIds.map((id) => ({ id })) },
       }),
-      
+
       ...(tagIds !== undefined && {
         tags: { set: tagIds.map((id) => ({ id })) },
       }),

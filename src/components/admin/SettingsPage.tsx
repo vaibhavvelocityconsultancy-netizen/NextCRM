@@ -141,12 +141,14 @@ interface SiteSettings {
   defaultMetaTitle: string | null;
   defaultMetaDescription: string | null;
   postsPerPage: number;
-
   homepageType: "posts" | "page";
   homepagePageId: number | null;
   postsPageId: number | null;
   showAdminToolbar: boolean;
-
+  showSearch: boolean; // ← ADD
+  searchPlaceholder: string; // ← ADD
+  searchInPages: boolean; // ← ADD
+  searchInPosts: boolean; // ← ADD
   createdAt: Date;
   updatedAt: Date;
 }
@@ -173,6 +175,10 @@ export function SettingsPage({
     defaultMetaDescription: "",
     postsPerPage: 10,
     showAdminToolbar: true,
+    showSearch: true, // ← ADD
+    searchPlaceholder: "Search...", // ← ADD
+    searchInPages: true, // ← ADD
+    searchInPosts: true, // ← ADD
     ...initialSettings,
   });
 
@@ -202,12 +208,16 @@ export function SettingsPage({
         defaultMetaDescription: "",
         postsPerPage: 10,
         showAdminToolbar: true,
+        showSearch: true, // ← ADD
+        searchPlaceholder: "Search...", // ← ADD
+        searchInPages: true, // ← ADD
+        searchInPosts: true, // ← ADD
         ...initialSettings,
       });
-
       setHasChanges(false);
     }
   }, [initialSettings]);
+  
   const updateField = <K extends keyof SiteSettings>(
     field: K,
     value: SiteSettings[K],
@@ -234,7 +244,7 @@ export function SettingsPage({
 
   return (
     <div className="min-h-screen bg-background overflow-y-auto">
-      <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
@@ -363,7 +373,6 @@ export function SettingsPage({
             </div>
           </div>
 
-                  
           {/* Reading Settings */}
           <div className="border border-border rounded-lg bg-card overflow-hidden p-2">
             <div className="px-6 py-4 border-b border-border bg-muted/20">
@@ -450,106 +459,77 @@ export function SettingsPage({
           </div>
 
           <Card>
-  <CardHeader>
-    <CardTitle>
-      Public Search Settings
-    </CardTitle>
-  </CardHeader>
+            <CardHeader>
+              <CardTitle>Public Search Settings</CardTitle>
+            </CardHeader>
 
-  <CardContent className="space-y-6">
+            <CardContent className="space-y-6">
+              {/* ENABLE SEARCH */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label>Enable Search</Label>
 
-    {/* ENABLE SEARCH */}
-    <div className="flex items-center justify-between">
-      <div>
-        <Label>
-          Enable Search
-        </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Show search bar on public website
+                  </p>
+                </div>
 
-        <p className="text-sm text-muted-foreground">
-          Show search bar on public website
-        </p>
-      </div>
+                <Switch
+                  checked={settings.showSearch ?? true}
+                  onCheckedChange={(value) => updateField("showSearch", value)}
+                />
+              </div>
 
-      <Switch
-        checked={settings.showSearch}
-        onCheckedChange={(value) =>
-          setSettings({
-            ...settings,
-            showSearch: value,
-          })
-        }
-      />
-    </div>
+              {/* SEARCH PLACEHOLDER */}
+              <div className="space-y-2">
+                <Label>Search Placeholder</Label>
 
-    {/* SEARCH PLACEHOLDER */}
-    <div className="space-y-2">
-      <Label>
-        Search Placeholder
-      </Label>
+                <Input
+                  placeholder="Search..."
+                  value={settings.searchPlaceholder || ""}
+                  onChange={(e) =>
+                    updateField("searchPlaceholder", e.target.value)
+                  }
+                />
+              </div>
 
-      <Input
-        placeholder="Search..."
-        value={
-          settings.searchPlaceholder || ""
-        }
-        onChange={(e) =>
-          setSettings({
-            ...settings,
-            searchPlaceholder:
-              e.target.value,
-          })
-        }
-      />
-    </div>
+              {/* SEARCH IN PAGES */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label>Search In Pages</Label>
 
-    {/* SEARCH IN PAGES */}
-    <div className="flex items-center justify-between">
-      <div>
-        <Label>
-          Search In Pages
-        </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Include pages in search results
+                  </p>
+                </div>
 
-        <p className="text-sm text-muted-foreground">
-          Include pages in search results
-        </p>
-      </div>
+                <Switch
+                  checked={settings.searchInPages ?? true}
+                  onCheckedChange={(value) =>
+                    updateField("searchInPages", value)
+                  }
+                />
+              </div>
 
-      <Switch
-        checked={settings.searchInPages}
-        onCheckedChange={(value) =>
-          setSettings({
-            ...settings,
-            searchInPages: value,
-          })
-        }
-      />
-    </div>
+              {/* SEARCH IN POSTS */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label>Search In Posts</Label>
 
-    {/* SEARCH IN POSTS */}
-    <div className="flex items-center justify-between">
-      <div>
-        <Label>
-          Search In Posts
-        </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Include posts in search results
+                  </p>
+                </div>
 
-        <p className="text-sm text-muted-foreground">
-          Include posts in search results
-        </p>
-      </div>
-
-      <Switch
-        checked={settings.searchInPosts}
-        onCheckedChange={(value) =>
-          setSettings({
-            ...settings,
-            searchInPosts: value,
-          })
-        }
-      />
-    </div>
-
-  </CardContent>
-</Card>
+                <Switch
+                  checked={settings.searchInPosts ?? true}
+                  onCheckedChange={(value) =>
+                    updateField("searchInPosts", value)
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Action Buttons */}
           <div className="flex items-center justify-end gap-3 pt-6 border-t border-border">
@@ -583,12 +563,9 @@ export function SettingsPage({
               {saveStatus === "idle" &&
                 (hasChanges ? "Save Changes" : "No Changes")}
             </button>
-
           </div>
         </form>
       </div>
     </div>
-
-    
   );
 }

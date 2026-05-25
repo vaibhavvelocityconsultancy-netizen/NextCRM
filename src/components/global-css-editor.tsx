@@ -163,14 +163,6 @@ export function GlobalCssEditor() {
           )}
         </div>
 
-        {/* Info box */}
-        <div className="bg-muted/50 border border-border p-4 text-sm text-muted-foreground space-y-1">
-          <p className="font-medium text-foreground">How it works</p>
-          <p>→ Saved to <code className="font-mono text-xs">SiteSettings.globalCss</code> in DB</p>
-          <p>→ Loaded on every public page before page-specific CSS</p>
-          <p>→ Page CSS always overrides global CSS</p>
-          <p>→ Tailwind CDN already loaded — all Tailwind classes work in pages</p>
-        </div>
       </div>
     </div>
   );

@@ -1,29 +1,10 @@
-import { searchContent }
-  from "@/lib/services/search.service.js";
+import { asyncHandler } from "../../lib/utils/asyncHandler";
+import { searchContext } from "../../lib/services/search.service";
 
-export async function GET(req) {
-  try {
-    const { searchParams } =
-      new URL(req.url);
+export const GET = asyncHandler(async (req) => {
+  const { searchParams } = new URL(req.url);
+  const query = searchParams.get("q");
+  const results = await searchContext(query);
 
-    const query =
-      searchParams.get("q");
-
-    const results =
-      await searchContent(query);
-
-    return Response.json(results);
-  } catch (error) {
-    console.error(error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Search failed",
-      },
-      {
-        status: 500,
-      }
-    );
-  }
-}
+  return Response.json(results);
+});
