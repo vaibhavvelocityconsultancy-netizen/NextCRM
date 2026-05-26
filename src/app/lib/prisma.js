@@ -2,7 +2,7 @@ import { config as loadEnv } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../../lib/generated/prisma/client";
 
-loadEnv();
+loadEnv({ quiet: true });
 
 const globalForPrisma = global;
 
