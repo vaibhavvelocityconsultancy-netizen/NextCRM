@@ -1,7 +1,7 @@
 import { asyncHandler } from "@/src/app/lib/utils/asyncHandler";
 import { ApiResponse }  from "@/src/app/lib/utils/ApiResponse";
-import { requireAuth }  from "@/src/lib/withPermission";
-import { getPageBySlug } from "@/lib/services/page.service";
+import { requireAuth }  from "@/src/app/lib/withPermission";
+import { getPageBySlug } from "@/src/app/lib/services/page.service";
 
 // GET /api/pages/slug/[slug]/preview
 
